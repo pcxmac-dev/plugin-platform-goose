@@ -58,15 +58,16 @@ Analyze, Apps, Top Of Mind, and the hidden Scheduler, which runs recipes on a sc
 nothing is written into a goose of yours:
 
 - its folders moved into the plugin's (`GOOSE_PATH_ROOT=<platform folder>/ai/goose/config/goose`): its configuration,
-  its sessions with your prompts and code, its logs and its plugins, never `~/.config/goose`, `~/.local/share/goose`
-  or `%APPDATA%\Block\goose`;
+  its sessions with your prompts and code, its logs and its plugins, nothing of them in `~/.config/goose`,
+  `~/.local/share/goose` or `%APPDATA%\Block\goose`;
 - the instance as a custom provider of goose's, in a file of the plugin's for each choice under Use…
   (`config/custom_providers/liminal-<12 hex digits>.json`, named by its text, the newest 16 kept): the OpenAI engine
   at the instance's `/v1` address, or for Ollama goose's ollama engine at Ollama's own address; its one model with its
   context; a static list (`dynamic_models` false: no `/v1/models` listing); a key asked only where one is kept, by its
   variable. A window still open keeps the server it was started against whatever is chosen after it, and lines shown
   earlier keep theirs: a later choice is another file;
-- its keyring off (`GOOSE_DISABLE_KEYRING`: no key a goose of yours keeps there is read, none is written);
+- its keyring off (`GOOSE_DISABLE_KEYRING`: no key a goose of yours keeps there is read, none is written; a secret
+  goose keeps itself, an extension's sign-in say, goes in its folder's `config/secrets.yaml`, as text);
 - its telemetry off twice (`GOOSE_TELEMETRY_OFF=1`, `GOOSE_TELEMETRY_ENABLED=false`: it is opt-in, and with a choice
   said it asks no consent question, so it sends nothing for one), OpenTelemetry's export off (`OTEL_SDK_DISABLED`,
   which the commands it runs inherit), and the prompt-injection classifier's endpoint off whatever a configuration file
@@ -182,6 +183,8 @@ and documentation at its tag, and is tried by the first real install and start o
   ends within goose's 300 s for an extension.
 - That removing `permission.yaml` and `tool_permissions.json` before a start leaves goose asking again, and nothing
   else of what it keeps.
+- Whether goose still reads a plugins settings file in your home (`~/.config/goose/settings.json`, which turns
+  plugins on or off), as its plugin discovery reads one beside a folder's (`plugins/discovery.rs`).
 - Whether a start under these settings asks any other host: its OAuth callback for an extension that signs in, the
   OSV check of an `npx` or `uvx` extension typed with `/extension`, an allowlist a system configuration names.
 - The window on Windows: goose's session in a console window of its own, held by the console's `hold`.

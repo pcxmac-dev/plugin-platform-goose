@@ -55,6 +55,7 @@ def test_before_you_use_it_for_ollama_found_here(windows):
                                  "context (num_ctx), which takes the server's memory.")
     shared = said["What it shares with a goose of yours"]
     assert f"its own folder ({p.root()}: GOOSE_PATH_ROOT)" in shared and "%APPDATA%\\Block\\goose" in shared
+    assert "it keeps nothing in %APPDATA%" in shared and "written in its folder's secrets.yaml, as text" in shared
     configured = said["Its configuration"]
     assert configured.startswith(f"Generated in {p.providers()}: a provider file for each choice under Use…")
     assert "%PROGRAMDATA%\\goose\\config.yaml" in configured and "a /mode typed in its window" in configured

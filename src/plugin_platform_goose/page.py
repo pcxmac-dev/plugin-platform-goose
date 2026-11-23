@@ -61,8 +61,9 @@ PLUGINS = ("A folder's .agents/plugins holds goose plugins, which goose loads wi
 MODEL = ("It needs a model that calls tools (without them goose can only chat) and a context it is told correctly; "
          "under 32,000 tokens leaves little room for its instructions and its tools.")
 SHARED = ("This copy has its own program and its own folder ({root}: GOOSE_PATH_ROOT), which holds its configuration, "
-          "its sessions with your prompts and code (data), its logs (state) and its plugins: it never reads or "
-          "writes {theirs} or the goose entries of your system's keyring.")
+          "its sessions with your prompts and code (data), its logs (state) and its plugins: it keeps nothing in "
+          "{theirs}, and reads no key from the goose entries of your system's keyring; with its keyring off, a secret "
+          "it keeps (an extension's sign-in, say) is written in its folder's secrets.yaml, as text.")
 THEIRS = {"windows": "%APPDATA%\\Block\\goose", "linux": "~/.config/goose, ~/.local/share/goose, ~/.local/state/goose"}
 CONFIGURED = ("Generated in {providers}: a provider file for each choice under Use…, named by its text, the newest 16 "
               "kept, so a window still open never finds its own changed, and lines shown earlier keep theirs. What a "
