@@ -1,0 +1,142 @@
+"""What the goose plugin attaches to (plugin API 2.2; the user, 2026-11-11: "each plugin should reflect the the API its
+attached to, and present links that provide documentation ... it should also expose more of what the API is about"):
+goose itself, the command it starts, and the file Install downloads. Each part of each is named with what the plugin
+does with it, each call it makes with what it makes it for, and the notable calls it does not make. The pages are the
+maker's own (goose's documentation, its release at v1.60.2, its repository), each answering on 2026-11-23
+(liminal_libs.sources.apis.dead_links checks them, LIMINAL_VENDOR_PAGES=1)."""
+from __future__ import annotations
+
+from liminal_libs.sources.apis import Api, Area, Call, Link
+
+from .constants import PIN, TAG
+
+VERIFIED = "2026-11-23"
+GOOSE = "goose"
+DOWNLOADS = "Downloads"
+
+_DOCS = "https://goose-docs.ai/docs/"
+_REPO = "https://github.com/aaif-goose/goose"
+_RELEASE = _REPO + "/releases/tag/" + TAG
+_INSTALL = _DOCS + "getting-started/installation"
+_PROVIDERS = _DOCS + "getting-started/providers"
+_EXTENSIONS = _DOCS + "getting-started/using-extensions"
+_CONFIG = _DOCS + "guides/config-files"
+_ENV = _DOCS + "guides/environment-variables"
+_CLI = _DOCS + "guides/goose-cli-commands"
+_PERMISSIONS = _DOCS + "guides/managing-tools/goose-permissions"
+_HINTS = _DOCS + "guides/context-engineering/using-goosehints"
+_SKILLS = _DOCS + "guides/context-engineering/using-skills"
+
+GOOSE_API = Api(
+    name=GOOSE, maker="Block, Inc.; the Agentic AI Foundation at the Linux Foundation", kind="command",
+    about=("goose, an open-source AI agent: a session in the terminal whose agent runs commands and edits files in a "
+           "folder through a model of a provider's, with extensions (MCP servers) for more tools. The plugin starts "
+           "its own pinned copy in the folder you pick against one model server's instance, as a custom provider of "
+           "goose's, with its developer extension alone (and Liminal's MCP, where Use… turns it on), asking before "
+           "every tool call unless chosen otherwise; what it would send elsewhere by itself is switched off. It "
+           "never runs goose's own update, configure, serve, roam or gateway commands."),
+    base="goose (app/1.60.2/goose.exe on Windows, app/1.60.2/goose on Linux, in the plugin's folder)",
+    version=f"{PIN}, the tag {TAG} of 2026-11-20",
+    auth=("none of its own toward the model server but the server's key, where one is kept, handed over in its "
+          "environment (LIMINAL_SERVER_KEY, which its provider file names) and sent as a bearer token"),
+    limits=("it compacts the conversation at 80% of the context it is told, and runs at most 1,000 turns without "
+            "your input"),
+    costs="free (Apache-2.0); the hosted providers it can use are paid, and none is given from here",
+    links=(
+        Link("Installing goose", _INSTALL, "docs"),
+        Link("Providers (custom providers among them)", _PROVIDERS, "reference"),
+        Link("Configuration files", _CONFIG, "reference"),
+        Link("Environment variables", _ENV, "reference"),
+        Link("CLI commands", _CLI, "reference"),
+        Link("Permission modes", _PERMISSIONS, "guide"),
+        Link("Using extensions", _EXTENSIONS, "guide"),
+        Link("Hints files (.goosehints, AGENTS.md)", _HINTS, "guide"),
+        Link("Skills", _SKILLS, "guide"),
+        Link("goose 1.60.2", _RELEASE, "changelog"),
+        Link("aaif-goose/goose", _REPO, "source"),
+        Link("Its licence (Apache-2.0)", _REPO + "/blob/v1.60.2/LICENSE", "terms"),
+        Link("Its security policy", _REPO + "/blob/v1.60.2/SECURITY.md", "terms"),
+    ),
+    areas=(
+        Area("Sessions", "goose session: its agent at work in the folder it is started in, in the terminal", _CLI,
+             covered=("started in the folder you pick, in a window of its own or by the lines you paste, with "
+                      "--no-profile, its developer extension, the provider and the model named")),
+        Area("Providers and models", "the providers it may use, a custom provider's file, each model's context",
+             _PROVIDERS,
+             covered=("one custom provider of the plugin's for each choice under Use…: the instance's address, its "
+                      "one model and its context, a key named by its variable and never written")),
+        Area("Configuration and its folders", "its config.yaml and secrets, its system file, GOOSE_PATH_ROOT",
+             _CONFIG,
+             covered=("its folders moved into the plugin's (GOOSE_PATH_ROOT), its keyring off, its system "
+                      "configuration file said on the page where there is one")),
+        Area("Permissions", "its modes (auto, approve, smart approve, chat) and an Always Allow", _PERMISSIONS,
+             covered=("approve unless chosen otherwise under Use… (auto is not offered); what it kept of earlier "
+                      "answers forgotten at each start")),
+        Area("Extensions", "the MCP servers it starts or reaches: its own, stdio, streamable HTTP", _EXTENSIONS,
+             covered=("its developer extension alone, and Liminal's MCP's bridge as one stdio extension where Use… "
+                      "turns it on; none of a configuration file's")),
+        Area("Hints and skills", "AGENTS.md and .goosehints; skills from folders and plugins", _HINTS,
+             covered="the folder's hints given to the model as goose gives them; no skill is loaded (Skills is not)"),
+        Area("Plugins and hooks", "plugins in a folder's .agents/plugins and its own, whose hooks run commands",
+             covered="a folder's plugins named before Open…, and loaded only once you accept them a second time"),
+        Area("Telemetry and traces", "its opt-in usage data, OpenTelemetry's export and Langfuse's", _ENV,
+             covered="all off: GOOSE_TELEMETRY_OFF, OTEL_SDK_DISABLED, Langfuse's keys kept from it"),
+        Area("Updates", "goose update: a newer goose installed by its own script", _CLI),
+        Area("Configure", "goose configure: its providers, keys and extensions set as it asks them", _CLI),
+        Area("Automation", "goose run: instructions run without a session; recipes and their schedules", _CLI),
+        Area("Its servers and sharing", "goose serve (ACP over HTTP and WebSocket), goose roam (peer to peer), "
+                                        "goose gateway (Telegram and the like)"),
+    ),
+    calls=(
+        Call("goose session --no-profile --with-builtin developer --provider ID --model MODEL",
+             "a session in the working folder, against one provider's model, with its developer extension alone",
+             "Sessions", used="what Open… starts, in the folder you pick (Command… shows the same lines)", docs=_CLI,
+             writes=True),
+        Call("goose session --with-extension liminal:COMMAND", "a stdio extension for that session alone",
+             "Extensions", used="Liminal's MCP's bridge, where Use… turns it on", docs=_EXTENSIONS),
+        Call("goose run", "instructions from a file or a text, run without a session", "Automation", docs=_CLI,
+             writes=True),
+        Call("goose configure", "its providers, keys and extensions set as it asks them, into its configuration",
+             "Configure", docs=_CLI, writes=True),
+        Call("goose update", "a newer goose downloaded and installed by its own script", "Updates", docs=_CLI,
+             writes=True),
+        Call("goose serve", "its ACP server over HTTP and WebSocket, on a port of its own", "Its servers and sharing"),
+        Call("goose roam", "an agent shared or reached peer to peer", "Its servers and sharing"),
+        Call("goose gateway", "its gateways to other platforms, Telegram among them", "Its servers and sharing"),
+        Call("goose schedule", "recipes run on a schedule, without you", "Automation", writes=True),
+    ),
+    verified=VERIFIED,
+)
+
+DOWNLOADS_API = Api(
+    name=DOWNLOADS, maker="Block, Inc.; the Agentic AI Foundation (its releases on GitHub)", kind="feed",
+    about=("What Install downloads, pinned in the plugin by its name, its size and its sha256 and checked against both "
+           "before it is used: goose's command-line program for this system, from its release on GitHub."),
+    base=f"github.com/aaif-goose/goose/releases/download/{TAG}/",
+    version=f"goose {PIN}",
+    auth="none: public files",
+    limits="none named; a download is asked only when you click Install… or Update…",
+    costs="free: Apache-2.0",
+    links=(
+        Link("Installing goose", _INSTALL, "docs"),
+        Link("goose 1.60.2 and its files", _RELEASE, "changelog"),
+        Link("The workflows that build them", _REPO + "/tree/v1.60.2/.github/workflows", "source"),
+    ),
+    areas=(
+        Area("The command-line program's archives", "a zip on Windows (goose-package/goose.exe) and a tar.gz on "
+                                                    "Linux (./goose), for each system", _RELEASE,
+             covered="this system's archive, downloaded as a job, checked, unpacked into app/1.60.2"),
+        Area("Its install scripts", "download_cli.sh and download_cli.ps1: the newest stable release, unchecked, "
+                                    "then goose configure", _INSTALL),
+        Area("The desktop app's packages", "its installer, .deb, .rpm, .flatpak and zips", _RELEASE),
+    ),
+    calls=(
+        Call("GET goose-<target>.zip | .tar.gz", "goose's program for one system, from its release on GitHub",
+             "The command-line program's archives", used="Install and Update, as a job", docs=_RELEASE),
+        Call("GET download_cli.sh", "its install script: the newest stable release, unchecked, then goose configure",
+             "Its install scripts", docs=_INSTALL),
+    ),
+    verified=VERIFIED,
+)
+
+APIS = (GOOSE_API, DOWNLOADS_API)
