@@ -69,8 +69,10 @@ def test_its_options_and_liminals_mcp():
     assert [s.name for s in p.OPTIONS] == ["context", "mode", "mcp"]  # Use…'s fields after the server and model
     assert p.OPTIONS[-1] is harness.MCP_OPTION and p.MCP_WIRES == ("stdio",)
     mode = p.OPTIONS[1]
-    assert mode.default == "approve" and [c[0] for c in mode.choices] == ["approve", "smart_approve", "chat"]
+    assert mode.default == "approve" and [c[0] for c in mode.choices] == ["approve", "smart_approve"]
     assert "auto" not in [c[0] for c in mode.choices]  # goose's own default runs every tool call without asking
+    # goose 1.60.2 has no chat mode: "chat" is an alias of approve (goose_mode.rs), which offers every tool, asked
+    assert "chat" not in [c[0] for c in mode.choices] and "chat" not in mode.note.split("(")[0]
     context = p.OPTIONS[0]
     assert (context.min, context.max) == (8192, 2_000_000)
 

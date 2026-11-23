@@ -33,14 +33,16 @@ GOOSE_API = Api(
            "folder through a model of a provider's, with extensions (MCP servers) for more tools. The plugin starts "
            "its own pinned copy in the folder you pick against one model server's instance, as a custom provider of "
            "goose's, with its developer extension alone (and Liminal's MCP, where Use… turns it on), asking before "
-           "every tool call unless chosen otherwise; what it would send elsewhere by itself is switched off. It "
-           "never runs goose's own update, configure, serve, roam or gateway commands."),
+           "every tool call unless chosen otherwise. Its telemetry, its traces and both of its classifiers are "
+           "switched off; one call it makes by itself is not: on Windows, whose build has goose's online model "
+           "catalogue, it fetches models.dev's at every start, which no setting turns off (Linux's static musl build "
+           "has none). It never runs goose's own update, configure, serve, roam or gateway commands."),
     base="goose (app/1.60.2/goose.exe on Windows, app/1.60.2/goose on Linux, in the plugin's folder)",
     version=f"{PIN}, the tag {TAG} of 2026-11-20",
     auth=("none of its own toward the model server but the server's key, where one is kept, handed over in its "
           "environment (LIMINAL_SERVER_KEY, which its provider file names) and sent as a bearer token"),
-    limits=("it compacts the conversation at 80% of the context it is told, and runs at most 1,000 turns without "
-            "your input"),
+    limits=("it compacts the conversation at 80% of the context it is told or at 225,000 tokens, whichever comes "
+            "first, runs at most 1,000 turns without your input, and gives a call of an extension 300 s"),
     costs="free (Apache-2.0); the hosted providers it can use are paid, and none is given from here",
     links=(
         Link("Installing goose", _INSTALL, "docs"),
@@ -67,21 +69,35 @@ GOOSE_API = Api(
                       "one model and its context, a key named by its variable and never written")),
         Area("Configuration and its folders", "its config.yaml and secrets, its system file, GOOSE_PATH_ROOT",
              _CONFIG,
-             covered=("its folders moved into the plugin's (GOOSE_PATH_ROOT), its keyring off, its system "
-                      "configuration file said on the page where there is one")),
-        Area("Permissions", "its modes (auto, approve, smart approve, chat) and an Always Allow", _PERMISSIONS,
-             covered=("approve unless chosen otherwise under Use… (auto is not offered); what it kept of earlier "
-                      "answers forgotten at each start")),
+             covered=("its folders moved into one of the plugin's for each folder it is opened in (GOOSE_PATH_ROOT, "
+                      "a whole path), its keyring off, its custom providers' files checked as it reads them, its "
+                      "system configuration file said on the page where there is one")),
+        Area("Permissions", "its modes (auto, approve, smart approve) and an Always Allow", _PERMISSIONS,
+             covered=("approve unless chosen otherwise under Use… (auto is not offered); what it kept of a folder's "
+                      "answers reset by each window Open… opens and by the lines to paste as they run, read_image "
+                      "among the tools asked before")),
         Area("Extensions", "the MCP servers it starts or reaches: its own, stdio, streamable HTTP", _EXTENSIONS,
              covered=("its developer extension alone, and Liminal's MCP's bridge as one stdio extension where Use… "
-                      "turns it on; none of a configuration file's")),
-        Area("Hints and skills", "AGENTS.md and .goosehints; skills from folders and plugins", _HINTS,
-             covered="the folder's hints given to the model as goose gives them; no skill is loaded (Skills is not)"),
+                      "turns it on, refused while the MCP plugin would hold a call longer than goose waits; none of a "
+                      "configuration file's")),
+        Area("Hints and skills", "AGENTS.md and .goosehints; skills from folders, plugins and your home", _HINTS,
+             covered=("the folder's hints and skills given to the model as goose gives them, and your own skills "
+                      "from your home, which nothing turns off: said on the page, with those found")),
         Area("Plugins and hooks", "plugins in a folder's .agents/plugins and its own, whose hooks run commands",
-             covered="a folder's plugins named before Open…, and loaded only once you accept them a second time"),
+             covered=("a folder's plugins named before Open… (its first 256 entries looked at, the folder named as a "
+                      "whole when it holds more), and loaded only once you accept those named a second time")),
         Area("Telemetry and traces", "its opt-in usage data, OpenTelemetry's export and Langfuse's", _ENV,
              covered="all off: GOOSE_TELEMETRY_OFF, OTEL_SDK_DISABLED, Langfuse's keys kept from it"),
-        Area("Updates", "goose update: a newer goose installed by its own script", _CLI),
+        Area("Its classifiers", "the prompt-injection and command classifiers its security scanner may send to", _ENV,
+             covered=("both off whatever a configuration file says (SECURITY_PROMPT_CLASSIFIER_ENABLED, "
+                      "SECURITY_COMMAND_CLASSIFIER_ENABLED and its override false), every SECURITY_* of yours kept "
+                      "from it")),
+        Area("Its model catalogue", "models.dev's catalogue of models, which a build with goose's online-model-meta "
+                                    "fetches by itself at every start",
+             covered=("Linux's static musl build, the one installed there, has none; Windows' build fetches it, said "
+                      "on the page: no setting turns it off")),
+        Area("Updates", "goose update: the release archive downloaded and its GitHub provenance attestation (Sigstore) "
+                        "checked before the program is replaced", _CLI),
         Area("Configure", "goose configure: its providers, keys and extensions set as it asks them", _CLI),
         Area("Automation", "goose run: instructions run without a session; recipes and their schedules", _CLI),
         Area("Its servers and sharing", "goose serve (ACP over HTTP and WebSocket), goose roam (peer to peer), "
@@ -98,8 +114,12 @@ GOOSE_API = Api(
              writes=True),
         Call("goose configure", "its providers, keys and extensions set as it asks them, into its configuration",
              "Configure", docs=_CLI, writes=True),
-        Call("goose update", "a newer goose downloaded and installed by its own script", "Updates", docs=_CLI,
-             writes=True),
+        Call("goose update", "the newest release's archive downloaded from GitHub and its provenance attestation "
+                             "checked with Sigstore before the running program is replaced (not in Linux's musl build)",
+             "Updates", docs=_CLI, writes=True),
+        Call("GET models.dev/api.json", "models.dev's model catalogue, fetched by goose itself at every start where it "
+                                        "is built with online-model-meta: Windows' build, which no setting stops",
+             "Its model catalogue"),
         Call("goose serve", "its ACP server over HTTP and WebSocket, on a port of its own", "Its servers and sharing"),
         Call("goose roam", "an agent shared or reached peer to peer", "Its servers and sharing"),
         Call("goose gateway", "its gateways to other platforms, Telegram among them", "Its servers and sharing"),
@@ -124,8 +144,10 @@ DOWNLOADS_API = Api(
     ),
     areas=(
         Area("The command-line program's archives", "a zip on Windows (goose-package/goose.exe) and a tar.gz on "
-                                                    "Linux (./goose), for each system", _RELEASE,
-             covered="this system's archive, downloaded as a job, checked, unpacked into app/1.60.2"),
+                                                    "Linux (./goose), for each system; each carries GitHub's "
+                                                    "provenance attestation too", _RELEASE,
+             covered=("this system's archive (on Linux the static musl one), downloaded as a job, checked against its "
+                      "pinned sha256 (not its attestation), unpacked into app/1.60.2")),
         Area("Its install scripts", "download_cli.sh and download_cli.ps1: the newest stable release, unchecked, "
                                     "then goose configure", _INSTALL),
         Area("The desktop app's packages", "its installer, .deb, .rpm, .flatpak and zips", _RELEASE),

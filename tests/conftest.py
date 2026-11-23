@@ -4,7 +4,8 @@ Nothing real is reached (the library's own guard, tests/conftest.py's `no_outsid
 started, a connection opened, a socket bound or a name resolved raises `Reached`, a BaseException that no `except
 Exception` of the code under test can swallow, and every reach is noted and fails the test at its end too. No program
 is found on PATH, the platform's folder is a temporary one, no variable goose's launch drops is set, and every folder
-is this system's own disk (mounts.foreign, stood in for). Nothing is installed, downloaded or started: the plugin is
+is this system's own disk (mounts.foreign, stood in for); Windows' own folder, where the Visual C++ runtime is looked
+for, is a temporary one too. Nothing is installed, downloaded or started: the plugin is
 driven with stand-ins for the web (a dict of addresses), the window's process, the login and the platform, each noting
 what it was given.
 
@@ -334,14 +335,18 @@ def pin(monkeypatch, target: str, data: bytes) -> Web:
 
 # -- the plugin --------------------------------------------------------------------------------------------------------
 def made(tmp_path: Path, system: str = "windows", *, interactive: bool = True, machine: str | None = None,
-         libc: tuple[str, str] = ("glibc", "2.39"), alpine: bool = False, app: bool = True,
-         mcp: bool = False) -> plugin.GoosePlugin:
+         app: bool = True, mcp: bool = False, runtime: bool = True) -> plugin.GoosePlugin:
     """The plugin on stand-ins: its folder under tmp_path, the platform's environment (a PATH, the user's home, a
-    hosted provider's key, goose's own variables of yours, a pair of Liminal's), a window's process, the clock; every
-    other outside thing refusing to be asked. Attached to the stand-in platform (with the MCP plugin where `mcp`)
-    with a login keeping llama.cpp's key."""
+    hosted provider's key, goose's own variables of yours, a pair of Liminal's), a window's process, the clock,
+    Windows' own folder (tmp_path/Windows, its System32 holding the Visual C++ runtime unless `runtime` is false);
+    every other outside thing refusing to be asked. Attached to the stand-in platform (with the MCP plugin where
+    `mcp`) with a login keeping llama.cpp's key."""
     home = tmp_path / "home"
     home.mkdir(parents=True, exist_ok=True)
+    windows_folder = tmp_path / "Windows"
+    if runtime:
+        (windows_folder / "System32").mkdir(parents=True, exist_ok=True)
+        (windows_folder / "System32" / constants.VC_RUNTIME).write_bytes(b"a stand-in runtime")
     path = "C:\\Windows\\System32;C:\\tools" if system == "windows" else "/usr/local/bin:/usr/bin"
     env = {"PATH": path, "USERPROFILE" if system == "windows" else "HOME": str(home),
            "OPENAI_API_KEY": "o-key-1", "MASSIVE_API_KEY": "m-key-1", "GOOSE_PROVIDER": "anthropic",
@@ -354,8 +359,8 @@ def made(tmp_path: Path, system: str = "windows", *, interactive: bool = True, m
                   powershell=never("PowerShell"), shell=never("a shell"), probe=never("the socket table"),
                   variables=lambda: DECLARED)
     word = machine or ("AMD64" if system == "windows" else "x86_64")
-    p = plugin.GoosePlugin(out, machine=lambda: word, libc=lambda: libc, alpine=lambda: alpine,
-                           system_config=lambda: tmp_path / "system-goose" / "config.yaml")
+    p = plugin.GoosePlugin(out, machine=lambda: word, system_config=lambda: tmp_path / "system-goose" / "config.yaml",
+                           system_root=lambda: windows_folder)
     if app:
         p.attach(App(mcp=mcp), Pairs())
         p.login.kept[KEY_VARIABLE] = KEY  # kept by llama.cpp's plugin for its instance gpu, through the same login

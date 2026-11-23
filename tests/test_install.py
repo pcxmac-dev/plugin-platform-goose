@@ -1,9 +1,10 @@
 """Install, update and uninstall (A-harness 4.0, 4.1; A-revisions 3): this system's build by its release's names
-(system, processor, glibc or musl), its pinned address, size, sha256 and hosts, downloaded, checked and unpacked as its
-release lays it out (Windows: goose-package/goose.exe; Linux: ./goose), CURRENT written only once it is whole, a wrong
-sum, a cancel and a failure each leaving nothing half-built and the install in use as it was, an older folder that
-cannot be removed said and left, the uninstall refused while a window runs and leaving what it keeps, and a goose of
-yours reported and never run.
+(system and processor: on Linux the static musl build, whatever its C library, since only it is built without goose's
+online model catalogue), its pinned address, size, sha256 and hosts, downloaded, checked and unpacked as its release
+lays it out (Windows: goose-package/goose.exe; Linux: ./goose), CURRENT written only once it is whole, a wrong sum, a
+cancel and a failure each leaving nothing half-built and the install in use as it was, an older folder that cannot be
+removed said and left, the uninstall refused while a window runs and leaving what it keeps, a missing Visual C++
+runtime said on Windows, and a goose of yours reported and never run.
 
 Real archives are made here in memory and unpacked by the library for real (zip and tar.gz: Python's own); the web,
 the window's process and the login are stand-ins. Nothing is downloaded, installed or started."""
@@ -24,19 +25,36 @@ from plugin_platform_goose import constants
 
 
 # -- this system's build -----------------------------------------------------------------------------------------------
-@pytest.mark.parametrize("system, machine, libc, alpine, target", [
-    ("windows", "AMD64", ("", ""), False, "windows-x64"),
-    ("linux", "x86_64", ("glibc", "2.39"), False, "linux-x64"),
-    ("linux", "x86_64", ("glibc", "2.28"), False, "linux-x64"),  # its glibc build's least
-    ("linux", "x86_64", ("glibc", "2.27"), False, "linux-x64-musl"),  # older: the static musl build
-    ("linux", "x86_64", ("glibc", ""), False, "linux-x64"),  # a glibc that does not say its version
-    ("linux", "x86_64", ("", ""), False, "linux-x64-musl"),  # Python names no glibc: musl's
-    ("linux", "x86_64", ("glibc", "2.39"), True, "linux-x64-musl"),  # Alpine's mark
-    ("linux", "aarch64", ("glibc", "2.39"), False, "linux-arm64"),
-    ("linux", "arm64", ("", ""), False, "linux-arm64-musl"),
+BUILDS = {  # what each system gets: Windows' one build, and on every Linux the static musl build
+    ("windows", "AMD64"): "goose-x86_64-pc-windows-msvc.zip",
+    ("linux", "x86_64"): "goose-x86_64-unknown-linux-musl.tar.gz",
+    ("linux", "aarch64"): "goose-aarch64-unknown-linux-musl.tar.gz",
+    ("linux", "arm64"): "goose-aarch64-unknown-linux-musl.tar.gz",
+}
+
+
+@pytest.mark.parametrize("system, machine", list(BUILDS))
+def test_each_system_gets_its_build_and_no_linux_gets_a_glibc_one(tmp_path, system, machine):
+    """The glibc builds are built with goose's default features, online-model-meta among them, which fetches
+    models.dev's catalogue at every start; only the musl builds leave it out (build-cli-linux.yml: --no-default-features
+    --features portable-default), and they are static, so they run on a glibc Linux too. Windows has one build."""
+    p = made(tmp_path, system, machine=machine)
+    assert p.build()[0] == BUILDS[(system, machine)] and p.source().name == BUILDS[(system, machine)]
+    assert not any("-gnu" in asset for asset, _, _ in constants.TARGETS.values())
+    record = json.loads((DATA / "release-v1.60.2.json").read_text(encoding="utf-8"))
+    said = record["features"][BUILDS[(system, machine)]]
+    assert ("no online-model-meta" in said) is (system == "linux")
+    assert all("online-model-meta" in why for name, why in record["left_out"].items() if "-gnu.tar.gz" in name)
+
+
+@pytest.mark.parametrize("system, machine, target", [
+    ("windows", "AMD64", "windows-x64"),
+    ("linux", "x86_64", "linux-x64"),
+    ("linux", "aarch64", "linux-arm64"),
+    ("linux", "arm64", "linux-arm64"),
 ])
-def test_the_build_is_the_one_its_release_names_for_this_system(tmp_path, system, machine, libc, alpine, target):
-    p = made(tmp_path, system, machine=machine, libc=libc, alpine=alpine)
+def test_the_build_is_the_one_its_release_names_for_this_system(tmp_path, system, machine, target):
+    p = made(tmp_path, system, machine=machine)
     assert p.target() == target and p.runs_here() == ""
     asset, size, sha = constants.TARGETS[target]
     source = p.source()
@@ -56,7 +74,7 @@ def test_the_build_is_the_one_its_release_names_for_this_system(tmp_path, system
 def test_the_build_is_worked_out_once_and_a_processor_without_one_is_said(tmp_path):
     asked = []
     p = made(tmp_path, "linux")
-    p._libc = lambda: asked.append(1) or ("glibc", "2.39")
+    p._machine = lambda: asked.append(1) or "x86_64"
     for _ in range(3):
         p.target()
     assert asked == [1]  # (the base's status asks it at every draw: worked out once)
@@ -82,20 +100,44 @@ def test_a_processor_that_cannot_be_named_has_no_build_and_the_page_says_so(wind
                                                                       "this processor on Windows")
 
 
-def test_the_libc_and_alpine_reads_ask_nothing_of_a_process(tmp_path, monkeypatch):
-    monkeypatch.setattr(plugin.py_platform, "libc_ver", lambda: ("glibc", "2.39"))
-    assert plugin._libc() == ("glibc", "2.39")
-    monkeypatch.setattr(plugin.py_platform, "libc_ver", lambda: ("", ""))
-    assert plugin._libc() == ("", "")
-    monkeypatch.setattr(plugin.py_platform, "libc_ver", lambda: (_ for _ in ()).throw(OSError("no")))
-    assert plugin._libc() == ("", "")
-    monkeypatch.setattr(constants, "ALPINE", str(tmp_path / "alpine-release"))
-    assert plugin._alpine() is False
-    (tmp_path / "alpine-release").write_text("3.22.0\n", encoding="utf-8")
-    assert plugin._alpine() is True
+def test_the_processor_is_read_from_python_alone(tmp_path, monkeypatch):
+    """platform.machine() names the processor; nothing else of the system is read for the build (no C library: every
+    Linux takes the static musl build)."""
     p = made(tmp_path, "linux")
-    p._alpine = lambda: (_ for _ in ()).throw(RuntimeError("cannot tell"))
-    assert p.target() == "linux-x64-musl"  # not known: the static build, which runs on either
+    p._machine = None
+    monkeypatch.setattr(plugin.py_platform, "machine", lambda: "aarch64")
+    assert p.machine_word() == "aarch64" and p.target() == "linux-arm64"
+    assert not hasattr(plugin, "_libc") and not hasattr(constants, "GLIBC")
+
+
+# -- the Visual C++ runtime goose.exe is linked against ----------------------------------------------------------------
+def test_a_missing_visual_cpp_runtime_is_said_on_windows_alone(tmp_path):
+    """goose.exe is built with Rust's dynamic C runtime (.cargo/config.toml sets only link-args; the zip holds goose.exe
+    alone): without Microsoft's redistributable it ends at once. Looked for in %SystemRoot%\\System32, never installed:
+    the page says so, before Install and before Open…, and installing it is yours."""
+    p = made(tmp_path, "windows", runtime=False)
+    missing = tmp_path / "Windows" / "System32" / "vcruntime140.dll"
+    assert p.runtime_missing() == str(missing)
+    status = p.status()
+    assert status["valid"] is True and status["problem"] == (
+        f"Microsoft's Visual C++ 2015-2022 redistributable (x64) is not installed here ({missing} is missing): "
+        "goose.exe is linked against it and ends at once without it (0xC0000135). Installing it is yours: Microsoft "
+        "publishes it")
+    assert any(f["id"] == "ai-install" for f in status["forms"])  # (Install is not refused for it)
+    missing.parent.mkdir(parents=True)
+    missing.write_bytes(b"a stand-in runtime")
+    assert p.runtime_missing() == "" and "problem" not in p.status()
+    linux = made(tmp_path / "lin", "linux", runtime=False)
+    assert linux.runtime_missing() == "" and "problem" not in linux.status()
+
+
+def test_windows_own_folder_is_read_from_its_variable(tmp_path):
+    p = made(tmp_path, "windows")
+    p._system_root = None
+    p.out.env["SystemRoot"] = str(tmp_path / "Windows")  # (told apart without regard to case)
+    assert p.runtime_missing() == ""
+    p.out.env["SystemRoot"] = str(tmp_path / "Elsewhere")
+    assert p.runtime_missing() == str(tmp_path / "Elsewhere" / "System32" / "vcruntime140.dll")
 
 
 # -- the install -------------------------------------------------------------------------------------------------------
@@ -250,21 +292,25 @@ def test_uninstall_is_refused_while_a_window_runs_and_leaves_what_it_keeps(windo
     installed(p)
     chosen(p, folder=project)
     assert p.open(str(project))["ok"] is True
-    providers = sorted(p.providers().iterdir())
+    providers = sorted(p.providers(project).iterdir())
     assert len(providers) == 1
-    (p.root() / "data").mkdir(parents=True)
-    (p.root() / "data" / "sessions.db").write_bytes(b"its sessions")
+    root = p.root(project)
+    (root / "data").mkdir(parents=True)
+    (root / "data" / "sessions.db").write_bytes(b"its sessions")
+    (root / "config" / "secrets.yaml").write_text("an_extension: its sign-in\n", encoding="utf-8")
     assert refused(lambda: p.uninstall(True)) == (f"stop the window open in {project} first: goose is not removed "
                                                   "while it runs")
     p.out.popen.windows[0].code = 0  # the window closed
     e = pytest.raises(ValueError, p.uninstall).value
     assert e.accept == "accept_removal"
     form = next(f for f in p.status()["forms"] if f["id"] == "ai-uninstall")
-    assert f"its folder {p.root()}, with its sessions (your prompts and code)" in form["confirm"]["words"]
+    assert f"its folders under {p.roots()}, with its sessions (your prompts and code)" in form["confirm"]["words"]
+    assert "the secrets it keeps itself, as text (config/secrets.yaml" in form["confirm"]["words"]
     answer = p.uninstall(True)
     assert answer["ok"] is True and answer["said"] == f"goose 1.60.2 removed from {p.home}"
     assert not (p.home / "app").exists() and p.installed() is None
-    assert (p.root() / "data" / "sessions.db").is_file() and sorted(p.providers().iterdir()) == providers
+    assert (root / "data" / "sessions.db").is_file() and sorted(p.providers(project).iterdir()) == providers
+    assert (root / "config" / "secrets.yaml").is_file()  # (said to stay, and it stays)
 
 
 # -- a goose of yours --------------------------------------------------------------------------------------------------
@@ -290,8 +336,22 @@ def test_a_goose_of_yours_is_reported_and_never_run(windows, tmp_path):
     p.out.which = lambda name, *a, **k: str(mine)  # its own copy is never the user's
     script.unlink()
     assert p.yours() == ""
+    bash = tmp_path / "home" / "goose" / "goose.exe"  # download_cli.sh's under Git Bash: $USERPROFILE/goose
+    bash.parent.mkdir()
+    bash.write_bytes(b"the user's own")
+    assert p.yours() == str(bash)
+    bash.unlink()
     p.out.which = lambda name, *a, **k: (_ for _ in ()).throw(OSError("no PATH"))
     assert p.yours() == ""
+
+
+def test_on_linux_a_goose_of_yours_is_looked_for_in_local_bin_alone(linux, tmp_path):
+    (tmp_path / "home" / "goose").mkdir()
+    (tmp_path / "home" / "goose" / "goose").write_bytes(b"not where its scripts put one on Linux")
+    assert linux.yours() == ""
+    (tmp_path / "home" / ".local" / "bin").mkdir(parents=True)
+    (tmp_path / "home" / ".local" / "bin" / "goose").write_bytes(b"the user's own")
+    assert linux.yours() == str(tmp_path / "home" / ".local" / "bin" / "goose")
 
 
 def test_a_version_is_never_read_by_running_it(windows):
