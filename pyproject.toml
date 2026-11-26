@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "plugin-platform-goose"
-version = "0.1.0"  # the plugin's own release (CHANGELOG.md); the app shows it on the Plugins view
+version = "0.1.1"  # the plugin's own release (CHANGELOG.md); the app shows it on the Plugins view
 description = "goose for Liminal: a pinned copy of its command-line agent, started against a local model server."
 readme = "README.md"
 requires-python = ">=3.10"
 # the library it plugs into: liminal-libs 1.66.0's harness base (machines/ai.py and machines/harness.py: the install's
 # job, Use…, Open… and Command…, Liminal's MCP for a harness, its values checked, no pair of Liminal's in what it
 # starts), its pinned download (machines/download.py) and goose's mark in icons.js
-dependencies = ["liminal-libs>=1.66.0"]
+dependencies = ["liminal-libs>=1.99.0"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

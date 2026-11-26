@@ -81,7 +81,7 @@ def test_the_readme_says_how_the_install_is_pinned_and_from_where():
 
 def test_the_changelog_names_its_release_and_the_users_words():
     changelog = words("CHANGELOG.md")
-    assert changelog.startswith("# Changelog ## 0.1.0 (2026-11-23)")
+    assert changelog.startswith("# Changelog ## 0.1.1 (2026-11-26)") and "## 0.1.0 (2026-11-23)" in changelog
     assert '"Yes, Goose"' in changelog and "Needs liminal-libs>=1.66.0." in changelog
     assert "Skills, the Extension Manager" not in changelog and "chat" not in changelog.split("Its review")[0]
     assert "so an Always Allow holds in its own window alone" not in changelog

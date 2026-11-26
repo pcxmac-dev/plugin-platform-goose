@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (2026-11-26)
+
+Its floor is liminal-libs 1.99.0 (the user, 2026-11-26: "Raise goose to 1.99.0"), the release whose Harness base
+names its change hooks page-only (Install, Update, Uninstall, Use, Open and the rest): on an older library those
+hooks were open to any program on this machine. Nothing else changes; Codex CLI, Pi and LMDeploy take the same floor.
+
 ## 0.1.0 (2026-11-23)
 
 The first release: goose as the fourth of the platform's top four open-source harnesses (the user, 2026-11-18: "top 4

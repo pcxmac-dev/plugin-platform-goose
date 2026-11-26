@@ -70,8 +70,8 @@ from . import constants as pins
 from . import files, page
 from .apis import APIS, DOWNLOADS, GOOSE
 
-__version__ = "0.1.0"
-LIBS_FLOOR = "1.66.0"  # pyproject's floor: goose's mark in icons.js, Liminal's MCP for a harness, its values checked
+__version__ = "0.1.1"
+LIBS_FLOOR = "1.99.0"  # pyproject's floor: goose's mark in icons.js, Liminal's MCP for a harness, its values checked
 ACCEPT_PLUGINS = "accept_plugins"  # Open…'s second confirmation: the folder's goose plugins loaded all the same
 SHOWN_MOST = 8  # plugins named in words, at the most
 NAMED_KEPT = 16  # folders whose refusal's plugins are kept for its second confirmation, at the most

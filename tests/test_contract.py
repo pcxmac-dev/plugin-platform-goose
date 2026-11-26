@@ -106,23 +106,23 @@ def test_a_copy_the_registry_hands_out_shares_what_the_plugin_keeps():
 
 def test_its_versions_and_its_floor_are_pyprojects():
     project = PYPROJECT["project"]
-    assert module.__version__ == project["version"] == "0.1.0"
-    assert project["dependencies"] == ["liminal-libs>=1.66.0"]
-    assert module.LIBS_FLOOR == module.MACHINE.LIBS_FLOOR == "1.66.0"
+    assert module.__version__ == project["version"] == "0.1.1"
+    assert project["dependencies"] == ["liminal-libs>=1.99.0"]
+    assert module.LIBS_FLOOR == module.MACHINE.LIBS_FLOOR == "1.99.0"
     assert project["entry-points"]["liminal.providers"] == {"goose": "plugin_platform_goose"}
     assert release(liminal_libs.__version__) >= release(module.LIBS_FLOOR)
     assert module.MACHINE.too_old() == ""
     changelog = (HERE / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert re.search(r"^## (\S+) \((\S+)\)", changelog, re.M).groups() == (module.__version__, "2026-11-23")
+    assert re.search(r"^## (\S+) \((\S+)\)", changelog, re.M).groups() == (module.__version__, "2026-11-26")
 
 
 def test_a_library_older_than_its_floor_is_said_and_refuses_every_hook(monkeypatch, tmp_path):
-    """Below 1.66.0 there is no goose mark and no Liminal's MCP for a harness: the page says so, and nothing runs."""
+    """Below 1.99.0 the harness base's changes are not page-only: the page says so, and nothing runs."""
     from conftest import made, refused
 
     p = made(tmp_path)
-    monkeypatch.setattr(liminal_libs, "__version__", "1.65.1")
-    assert p.too_old() == "goose needs liminal-libs 1.66.0 or newer, and this is 1.65.1: update the library"
+    monkeypatch.setattr(liminal_libs, "__version__", "1.98.0")
+    assert p.too_old() == "goose needs liminal-libs 1.99.0 or newer, and this is 1.98.0: update the library"
     status = p.status()
     assert status["valid"] is False and status["why"] == p.too_old()
     assert refused(lambda: p.ask("install", True)) == p.too_old()
