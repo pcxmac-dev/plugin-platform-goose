@@ -33,7 +33,7 @@ These are installed by pip beside this package. None of them is included in this
 - goose's Windows build fetches the models.dev catalogue by itself at every start (sst/models.dev: MIT).
 - The hosted model providers goose can use are paid, under their own terms; none is configured from here.
 
-The model it talks to is served by a model-server plugin (Ollama, llama.cpp, vLLM, LMDeploy). Model weights carry their own licences, and some (Llama, Gemma, Qwen) restrict use: see that plugin's LICENSE.md and the model's own card.
+The model it talks to is served by a model-server plugin (Ollama, llama.cpp, vLLM, LMDeploy). Model weights carry their own licences, and some (Llama, Gemma, older Qwen releases) restrict use: see that plugin's LICENSE.md and the model's own card.
 
 None of this is shipped by Liminal. You install it, or the plugin installs it on your machine when you ask, and you accept its licence or terms. Liminal runs it as a separate program or talks to it through its API; nothing of it is copied into this repository or linked into its code. So its licence puts no requirement on this repository's code. It binds whoever installs, runs or redistributes that software.
 
